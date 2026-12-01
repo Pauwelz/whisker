@@ -14,6 +14,7 @@ and whisker uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html
 ### Fixed
 
 - Pasted text now appears once in the composer when the bar runs on more than one monitor.
+- The bar widget loads again on Omarchy 4.6.0rc2 and later. A new Omarchy component had the same name as a whisker component.
 
 ## [1.4.0] - 2026-11-16
 

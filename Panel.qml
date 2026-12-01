@@ -584,7 +584,7 @@ Panel {
 
           ListView {
             id: newChatList
-            WheelScroll { view: newChatList }
+            TimelineWheelScroll { view: newChatList }
             width: parent.width
             height: Math.max(0, root.popoutHeight - newChatView.y - y)
             clip: true
@@ -646,7 +646,7 @@ Panel {
         // They scroll when they do not fit the pop-out, as the Chat list does.
         Flickable {
           id: settingsView
-          WheelScroll { view: settingsView }
+          TimelineWheelScroll { view: settingsView }
           visible: root.parts.settings
           width: parent.width
           height: visible ? Math.max(0, root.popoutHeight - y) : 0
@@ -880,7 +880,7 @@ Panel {
           }
 
           ListView {
-            WheelScroll { view: timelineView }
+            TimelineWheelScroll { view: timelineView }
             id: timelineView
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -1014,7 +1014,7 @@ Panel {
         // The Chat list: the Daemon sends the Chats in order, with the name and the marks.
         ListView {
           id: chatListView
-          WheelScroll { view: chatListView }
+          TimelineWheelScroll { view: chatListView }
           visible: root.parts.chatList && root.shownChats.length > 0
           width: parent.width
           height: visible ? Math.max(0, root.popoutHeight - y - (loadMoreButton.visible ? loadMoreButton.height + column.spacing : 0)) : 0
