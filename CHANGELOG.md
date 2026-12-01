@@ -7,6 +7,8 @@ and whisker uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-01
+
 ### Added
 
 - A PNG, JPEG or WebP Attachment now shows an Attachment Thumbnail in the Draft, so you can check the image before you send it.
