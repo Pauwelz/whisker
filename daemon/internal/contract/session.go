@@ -74,7 +74,8 @@ type session struct {
 	muteTick     <-chan time.Time // fires when the next Mute ends, so the bar count moves
 	muteAt       int64            // the Mute end that muteTick waits for
 	// orphans are live paired children stored as their own line, by Chat and parent ID. The parent takes their Media when it comes.
-	orphans map[string]whatsapp.MediaReplaced
+	orphans   map[string]orphan
+	orphanSeq uint64 // orders the orphans by arrival, for eviction
 }
 
 // open opens the Profile and sends `ready`, or tells the Plugin that the keyring is unavailable.
@@ -106,7 +107,7 @@ func (s *session) open() int {
 		s.loader = newMediaLoader(s.chats, s.port, s.media, s.box.notify, s.logOut, autoDownloads)
 		s.done.media = s.loader.results
 		s.hist = newHistory(s.port, s.send, s.logOut)
-		s.orphans = map[string]whatsapp.MediaReplaced{}
+		s.orphans = map[string]orphan{}
 		s.done.historyEnded = s.hist.ended
 		// Messages that expired while the Daemon was off go before `ready`: the Plugin has shown none yet.
 		_, err := s.chats.Expire(Clock.Now().Unix())
@@ -195,6 +196,7 @@ func (s *session) sweepExpired() bool {
 	expired, err := s.chats.Expire(Clock.Now().Unix())
 	storeFailed(s.logOut, storeWrite, err)
 	s.expiryTick = Clock.After(ExpiryInterval)
+	s.pruneOrphans() // also when no new child comes
 	for _, e := range expired {
 		if !s.send(notification("messageExpired", map[string]any{"chat": e.Chat, "id": e.ID})) {
 			return false
@@ -333,9 +335,12 @@ func (s *session) mediaReplaced(ev whatsapp.MediaReplaced) bool {
 		s.loader.autoStart(ev.Chat, ev.ID)
 		return s.box.notify(ev.Chat, ev.ID)
 	}
-	// shortcut: the orphans live in memory only, so a Daemon restart or a parent from History Sync leaves two lines; persist them if that shows up.
-	s.orphans[messageKey(ev.Chat, ev.ID)] = ev
-	return s.incomingMessage(ev.Child)
+	// shortcut: the orphans live in memory only and within limits (orphans.go), so a Daemon restart, a parent from History Sync
+	// or an evicted orphan leaves two lines; persist them if that shows up.
+	arrived := Clock.Now()
+	ok := s.incomingMessage(ev.Child)
+	s.addOrphan(ev, arrived) // after the child line is stored: an orphan lives only as long as that line holds its Media
+	return ok
 }
 
 // incomingMessage stores a live Message and starts the download that livePolicy asked for.
@@ -353,11 +358,15 @@ func (s *session) incomingMessage(ev whatsapp.NewMessage) bool {
 // The child keeps its line when it may not replace the Media, for example when it has another author.
 func (s *session) adoptOrphan(chat, id string) bool {
 	key := messageKey(chat, id)
-	child, found := s.orphans[key]
+	o, found := s.orphans[key]
 	if !found {
 		return true
 	}
 	delete(s.orphans, key)
+	if !s.orphanLive(o) {
+		return true
+	}
+	child := o.ev
 	replaced, err := s.chats.ReplaceMedia(child, livePolicy(child.Child, s.box.autoDownloads).MediaState)
 	if storeFailed(s.logOut, storeWrite, err) || !replaced {
 		return true

@@ -1,11 +1,13 @@
 package contract_test
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/Pauwelz/whisker/daemon/internal/contract"
 	"github.com/Pauwelz/whisker/daemon/internal/media"
 	"github.com/Pauwelz/whisker/daemon/internal/whatsapp"
 )
@@ -182,5 +184,94 @@ func TestAChildOfAnotherAuthorKeepsItsLine(t *testing.T) {
 	nextFrames(t, r, `"id":"p1"`, "chatsChanged", `"ready"`)
 	if f := page(t, r); !strings.Contains(f, `"c1"`) || !strings.Contains(f, `"p1"`) {
 		t.Errorf("page = %s, want both lines", f)
+	}
+}
+
+// orphanVideo emits a video child of parent that comes before its parent, with an inline thumbnail of thumb bytes.
+func orphanVideo(t *testing.T, r *runner, parent, child string, thumb int) {
+	t.Helper()
+	m := &whatsapp.Media{Kind: media.Video, Mime: "video/mp4", Size: 6, Key: make([]byte, 32), DirectPath: "/" + child, FileEncSHA256: []byte(child), Thumbnail: make([]byte, thumb)}
+	r.port.Emit(whatsapp.MediaReplaced{Chat: mediaChat, ID: parent, Sender: mediaChat, Media: m,
+		Child: whatsapp.NewMessage{Chat: mediaChat, Message: whatsapp.Message{ID: child, Sender: mediaChat, Time: 6, Media: m}}})
+	nextFrames(t, r, `"id":"`+child+`"`, "chatsChanged") // a video waits for a click
+}
+
+// parentAdopts emits the photo parent and reports whether it took the video of its child, or kept its own photo (which downloads).
+func parentAdopts(t *testing.T, r *runner, parent string) bool {
+	t.Helper()
+	r.port.Emit(whatsapp.NewMessage{Chat: mediaChat, Message: whatsapp.Message{ID: parent, Sender: mediaChat, Time: 7,
+		Media: &whatsapp.Media{Kind: media.Image, Mime: "image/jpeg", Size: 6, Key: make([]byte, 32), DirectPath: "/sd", FileEncSHA256: []byte("sd-" + parent)}}})
+	for {
+		f := r.nextFrame()
+		if strings.Contains(f, `"kind":"video"`) { // adopted: the line of the child goes, then the Chat list changes
+			for !strings.Contains(r.nextFrame(), "chatsChanged") {
+			}
+			return true
+		}
+		if strings.Contains(f, `"ready"`) {
+			return false
+		}
+	}
+}
+
+// pairedRunner is a linked Daemon whose downloads succeed.
+func pairedRunner(t *testing.T) *runner {
+	t.Helper()
+	r := newRunner(t)
+	r.port.SetLinked(true)
+	r.port.SetDownload("pixels", nil)
+	r.start()
+	r.nextFrame() // ready
+	r.nextFrame() // linked
+	return r
+}
+
+// A child whose line was deleted gives its Media to no parent.
+func TestADeletedChildGivesNoMediaToItsParent(t *testing.T) {
+	r := pairedRunner(t)
+	orphanVideo(t, r, "p1", "c1", 0)
+	r.port.Emit(whatsapp.DeletedForMe{Chat: mediaChat, ID: "c1"})
+	nextFrames(t, r, `"messageExpired"`)
+	if parentAdopts(t, r, "p1") {
+		t.Error("the parent took the Media of a deleted child")
+	}
+}
+
+// A child waits for its parent for OrphanMaxAge only.
+func TestAnOldChildGivesNoMediaToItsParent(t *testing.T) {
+	r := pairedRunner(t)
+	orphanVideo(t, r, "p1", "c1", 0)
+	r.expiry.SetNow(r.expiry.Now().Add(contract.OrphanMaxAge + time.Second).Unix())
+	if parentAdopts(t, r, "p1") {
+		t.Error("the parent took the Media of a child older than OrphanMaxAge")
+	}
+}
+
+// At most OrphanMaxCount children wait. The oldest goes first.
+func TestWaitingChildrenAreCappedInNumber(t *testing.T) {
+	r := pairedRunner(t)
+	for i := 0; i <= contract.OrphanMaxCount; i++ {
+		orphanVideo(t, r, fmt.Sprintf("p%d", i), fmt.Sprintf("c%d", i), 0)
+	}
+	if parentAdopts(t, r, "p0") {
+		t.Error("the oldest child still waited past OrphanMaxCount")
+	}
+	if !parentAdopts(t, r, fmt.Sprintf("p%d", contract.OrphanMaxCount)) {
+		t.Error("the newest child did not wait")
+	}
+}
+
+// The waiting children hold at most OrphanMaxBytes. The oldest goes first.
+func TestWaitingChildrenAreCappedInBytes(t *testing.T) {
+	r := pairedRunner(t)
+	thumb := contract.OrphanMaxBytes / 4
+	for i := 0; i < 5; i++ {
+		orphanVideo(t, r, fmt.Sprintf("p%d", i), fmt.Sprintf("c%d", i), thumb)
+	}
+	if parentAdopts(t, r, "p0") {
+		t.Error("the oldest child still waited past OrphanMaxBytes")
+	}
+	if !parentAdopts(t, r, "p4") {
+		t.Error("the newest child did not wait")
 	}
 }

@@ -163,6 +163,7 @@ func (r *runner) start() {
 	}()
 	go func() {
 		sc := bufio.NewScanner(outR)
+		sc.Buffer(nil, 4<<20) // a frame can carry an inline thumbnail of up to whatsapp.MaxThumbnailBytes
 		for sc.Scan() {
 			r.frames <- sc.Text()
 		}

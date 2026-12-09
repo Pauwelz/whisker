@@ -10,6 +10,7 @@ and whisker uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html
 ### Fixed
 
 - Media whose retry request to the phone cannot be sent now fails once. Before, the Daemon could download the expired Media again and again.
+- A paired HD or motion-photo child that waits for its parent now holds memory within limits: at most 64 children and 1 MiB, for at most 10 minutes. A deleted child no longer gives its Media to its parent.
 
 ## [1.5.2] - 2026-12-09
 
