@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import "state/ChatList.js" as ChatList
 
 // The links of a Chat: pin, mark unread and mute, from ChatList.chatLinks. A click on mute shows the mute choices in their place.
@@ -8,7 +9,7 @@ Row {
   id: links
   required property var chat
   required property var panel // the pop-out: service and colours
-  property color linkColor: Color.muted // the Chat header passes the text colour
+  property color linkColor: Commons.Color.muted // the Chat header passes the text colour
   property bool muting: false
   spacing: Style.space(8)
 

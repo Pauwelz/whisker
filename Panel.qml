@@ -3,6 +3,7 @@ import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "state/ChatList.js" as ChatList
 import "state/Daemon.js" as Daemon
@@ -59,7 +60,7 @@ Panel {
   // The pop-out keeps one size in every view, so it never grows or shrinks on a view switch.
   readonly property real popoutHeight: Style.space(560)
 
-  readonly property color contentForeground: bar ? bar.foreground : Color.foreground
+  readonly property color contentForeground: bar ? bar.foreground : Commons.Color.foreground
   // The bars: the foreground colour at low opacity over the pop-out background.
   readonly property color surfaceColor: Qt.rgba(contentForeground.r, contentForeground.g, contentForeground.b, 0.06)
   readonly property string contentFontFamily: bar ? bar.fontFamily : Style.font.family
@@ -259,7 +260,7 @@ Panel {
             Text {
               visible: Daemon.ownOnline(root.view)
               text: "● online"
-              color: Color.accent
+              color: Commons.Color.accent
               font.family: root.contentFontFamily
               font.pixelSize: Style.font.body
             }
@@ -304,7 +305,7 @@ Panel {
           wrapMode: Text.Wrap
           textFormat: Text.PlainText
           text: Daemon.linkMessage(root.view, root.pairMode)
-          color: root.parts.error ? Color.urgent : root.contentForeground
+          color: root.parts.error ? Commons.Color.urgent : root.contentForeground
           font.family: root.contentFontFamily
           font.pixelSize: Style.font.body
         }
@@ -316,7 +317,7 @@ Panel {
           wrapMode: Text.Wrap
           textFormat: Text.PlainText
           text: root.view.notice || ""
-          color: Color.urgent
+          color: Commons.Color.urgent
           font.family: root.contentFontFamily
           font.pixelSize: Style.font.body
           onTextChanged: if (text !== "") noticeTimer.restart()
@@ -333,7 +334,7 @@ Panel {
           width: parent.width
           wrapMode: Text.Wrap
           text: Daemon.connectionBanner(root.view)
-          color: root.view.connection === "offline" ? Color.urgent : root.contentForeground
+          color: root.view.connection === "offline" ? Commons.Color.urgent : root.contentForeground
           font.family: root.contentFontFamily
           font.pixelSize: Style.font.body
           font.bold: true
@@ -377,14 +378,14 @@ Panel {
             anchors.right: parent.right
             anchors.top: parent.top
             height: 1
-            color: Color.muted
+            color: Commons.Color.muted
           }
           Rectangle {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             height: 1
-            color: Color.muted
+            color: Commons.Color.muted
           }
           Row {
             id: phoneRow
@@ -397,7 +398,7 @@ Panel {
             Text {
               anchors.verticalCenter: parent.verticalCenter
               text: "›"
-              color: Color.accent
+              color: Commons.Color.accent
               font.family: root.contentFontFamily
               font.pixelSize: Style.font.body
             }
@@ -438,7 +439,7 @@ Panel {
           topPadding: Style.space(16)
           bottomPadding: Style.space(16)
           text: root.view.pairCode || ""
-          color: Color.accent
+          color: Commons.Color.accent
           font.family: root.contentFontFamily
           font.pixelSize: Style.font.body * 3
           font.bold: true
@@ -455,7 +456,7 @@ Panel {
           Text {
             text: "󰍉"
             opacity: 0.6
-            color: Color.accent
+            color: Commons.Color.accent
             font.family: root.contentFontFamily
             font.pixelSize: Style.font.body
           }
@@ -492,7 +493,7 @@ Panel {
           visible: root.parts.chatList
           width: parent.width
           height: 1
-          color: Color.muted
+          color: Commons.Color.muted
         }
 
         // The new Chat view: search the people, pick one to open the Chat.
@@ -547,7 +548,7 @@ Panel {
             Text {
               text: "󰍉"
               opacity: 0.6
-              color: Color.accent
+              color: Commons.Color.accent
               font.family: root.contentFontFamily
               font.pixelSize: Style.font.body
             }
@@ -571,7 +572,7 @@ Panel {
           Rectangle {
             width: parent.width
             height: 1
-            color: Color.muted
+            color: Commons.Color.muted
           }
           Text {
             x: Style.space(8)
@@ -837,7 +838,7 @@ Panel {
                 readonly property string status: ChatList.chatStatusLabel(root.view, Math.floor(Date.now() / 1000))
                 // Empty while the Chat links show: it stays as the spacer that keeps ⋯ and Back at the right.
                 text: status !== "" && !chatLinks.active ? " · " + status : ""
-                color: ChatList.activityLabel(root.view) !== "" ? Color.accent : root.contentForeground
+                color: ChatList.activityLabel(root.view) !== "" ? Commons.Color.accent : root.contentForeground
                 opacity: ChatList.activityLabel(root.view) !== "" ? 1 : 0.6
                 font.family: root.contentFontFamily
                 font.pixelSize: Style.font.body
@@ -973,7 +974,7 @@ Panel {
                 elide: Text.ElideMiddle
                 textFormat: Text.PlainText
                 text: attachmentRow.modelData.label
-                color: attachmentRow.modelData.bad ? Color.urgent : root.contentForeground
+                color: attachmentRow.modelData.bad ? Commons.Color.urgent : root.contentForeground
                 font.family: root.contentFontFamily
                 font.pixelSize: Style.font.caption
               }

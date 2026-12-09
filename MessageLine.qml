@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "state/Media.js" as Media
 import "state/Message.js" as Message
@@ -84,7 +85,7 @@ Item {
   Rectangle {
     anchors.fill: parent
     visible: line.isMessage && line.message.mentionsMe === true
-    color: Color.accent
+    color: Commons.Color.accent
     opacity: 0.15
   }
 
@@ -114,7 +115,7 @@ Item {
       Text {
         textFormat: Text.PlainText
         text: line.isMessage ? Timeline.senderLabel(line.message) : ""
-        color: line.mine ? Color.accent : (line.isMessage && line.group ? Timeline.senderColor(line.message.sender) : line.panel.contentForeground)
+        color: line.mine ? Commons.Color.accent : (line.isMessage && line.group ? Timeline.senderColor(line.message.sender) : line.panel.contentForeground)
         font.family: line.panel.contentFontFamily
         font.pixelSize: Style.font.body
         font.bold: true
@@ -148,7 +149,7 @@ Item {
         horizontalAlignment: Text.AlignRight
         textFormat: Text.PlainText
         text: mark.text
-        color: mark.tone === "error" ? Color.urgent : (mark.tone === "read" ? Color.accent : line.panel.contentForeground)
+        color: mark.tone === "error" ? Commons.Color.urgent : (mark.tone === "read" ? Commons.Color.accent : line.panel.contentForeground)
         opacity: mark.tone === "normal" ? 0.5 : 1
         font.bold: mark.tone === "error"
         font.family: line.panel.contentFontFamily
@@ -310,7 +311,7 @@ Item {
                 radius: 3
                 color: "transparent"
                 border.width: 1
-                border.color: chip.modelData.mine ? Color.accent : Color.muted
+                border.color: chip.modelData.mine ? Commons.Color.accent : Commons.Color.muted
               }
               Text {
                 id: chipText
@@ -330,8 +331,8 @@ Item {
                 y: -height - Style.space(2)
                 width: who.implicitWidth + Style.space(8)
                 height: who.implicitHeight + Style.space(4)
-                color: Color.background
-                border.color: Color.muted
+                color: Commons.Color.background
+                border.color: Commons.Color.muted
                 border.width: 1
                 z: 20
                 Text {
@@ -352,7 +353,7 @@ Item {
           visible: text !== ""
           textFormat: Text.PlainText
           text: line.isMessage ? Timeline.failedLine(line.message) : ""
-          color: Color.urgent
+          color: Commons.Color.urgent
           font.family: line.panel.contentFontFamily
           font.pixelSize: Style.font.caption
           TapHandler { onTapped: line.panel.whiskerService.retryMessage(line.message.id) }
@@ -384,8 +385,8 @@ Item {
     visible: line.toolsShown
     width: toolRow.width + 2
     height: bodyFont.height
-    color: Color.background
-    border.color: Color.muted
+    color: Commons.Color.background
+    border.color: Commons.Color.muted
     border.width: 1
     Row {
       id: toolRow

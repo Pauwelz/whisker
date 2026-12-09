@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Effects
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "state/Media.js" as Media
 
@@ -16,7 +17,7 @@ Column {
   readonly property string badge: Media.fileBadge(message)
   readonly property bool failed: Media.mediaFailed(message)
   readonly property bool voice: Media.isVoice(message)
-  readonly property color tone: failed ? Color.urgent : panel.contentForeground
+  readonly property color tone: failed ? Commons.Color.urgent : panel.contentForeground
   spacing: Style.space(2)
 
   // Runs one action of Message.actionsFor. Reply, react and the rest of the rule belong to #53.
@@ -82,7 +83,7 @@ Column {
         Text {
           visible: Media.unplayedDot(chip.message)
           text: "●"
-          color: Color.accent
+          color: Commons.Color.accent
           font.pixelSize: Style.font.caption
         }
         // The play button of a voice note: Play or Stop.
@@ -107,7 +108,7 @@ Column {
         visible: Media.isDownloading(chip.message)
         width: Style.space(120)
         height: Style.space(3)
-        color: Color.accent
+        color: Commons.Color.accent
         opacity: 0.4
         SequentialAnimation on opacity {
           running: parent.visible

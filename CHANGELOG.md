@@ -7,6 +7,10 @@ and whisker uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+### Fixed
+
+- The Plugin uses `Commons.Color` instead of a bare `Color`, which the `QtQuick.Color` type of Qt 6.12 shadows. This passes the marketplace check `qt612-unqualified-color`.
+
 ## [1.5.1] - 2026-12-09
 
 ### Security

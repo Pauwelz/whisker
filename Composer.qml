@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "state/Draft.js" as Draft
 import "state/Shortcode.js" as Shortcode
@@ -55,7 +56,7 @@ FocusScope {
     anchors.right: parent.right
     anchors.top: parent.top
     height: 1
-    color: Color.muted
+    color: Commons.Color.muted
   }
 
   // ‹ and › show when the row can scroll that way. A click moves the selection.
@@ -67,7 +68,7 @@ FocusScope {
     width: 16
     horizontalAlignment: Text.AlignHCenter
     text: step < 0 ? "‹" : "›"
-    color: composer.panel ? composer.panel.contentForeground : Color.foreground
+    color: composer.panel ? composer.panel.contentForeground : Commons.Color.foreground
     opacity: more ? 0.6 : 0
     font.pixelSize: Style.font.body + 4
     MouseArea {
@@ -161,7 +162,7 @@ FocusScope {
     textFormat: Text.PlainText
     readonly property var chosen: composer.suggestions[composer.selected] // undefined for a moment while the list shrinks
     text: chosen ? ":" + chosen.code + ":" : ""
-    color: composer.panel ? composer.panel.contentForeground : Color.foreground
+    color: composer.panel ? composer.panel.contentForeground : Commons.Color.foreground
     opacity: 0.6
     font.family: composer.panel ? composer.panel.contentFontFamily : Style.font.family
     font.pixelSize: Style.font.caption
@@ -180,7 +181,7 @@ FocusScope {
     Text {
       anchors.verticalCenter: parent.verticalCenter
       text: "›"
-      color: Color.accent
+      color: Commons.Color.accent
       font.family: composer.panel ? composer.panel.contentFontFamily : Style.font.family
       font.pixelSize: Style.font.body
     }
@@ -191,7 +192,7 @@ FocusScope {
       width: row.width - x - sendButton.width - row.spacing
       focus: true
       wrapMode: TextEdit.Wrap
-      color: composer.panel ? composer.panel.contentForeground : Color.foreground
+      color: composer.panel ? composer.panel.contentForeground : Commons.Color.foreground
       font.family: composer.panel ? composer.panel.contentFontFamily : Style.font.family
       font.pixelSize: Style.font.body
       onTextChanged: {
