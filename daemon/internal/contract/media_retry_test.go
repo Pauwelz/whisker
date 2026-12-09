@@ -151,3 +151,26 @@ func TestMediaRetryThatCannotBeSentFails(t *testing.T) {
 		t.Fatalf("frame = %s, a failed Media can start again", f)
 	}
 }
+
+// A retry request that cannot be sent fails the Media once, also for Media with a file hash: it does not download it again.
+func TestMediaRetryThatCannotBeSentFailsOnce(t *testing.T) {
+	r := startedRunner(t)
+	r.port.SetDownload("pixels", nil)
+	r.port.SetExpired("/old")
+	r.port.SetMediaRetryError(errors.New("boom"))
+	r.port.Emit(whatsapp.NewMessage{Chat: mediaChat, Message: whatsapp.Message{
+		ID: "m1", Sender: mediaChat, Time: 5,
+		Media: &whatsapp.Media{Kind: media.Image, Mime: "image/jpeg", Size: 6, Key: make([]byte, 32), DirectPath: "/old", FileEncSHA256: []byte("enc")},
+	}})
+	for _, want := range []string{`"downloading"`, "chatsChanged", `"failed"`} {
+		if f := r.nextFrame(); !strings.Contains(f, want) {
+			t.Fatalf("frame = %s, want %s", f, want)
+		}
+	}
+	if n := r.port.Downloads(); n != 1 {
+		t.Errorf("downloads = %d, want 1", n)
+	}
+	if got := r.port.ForgottenMediaRetries(); len(got) != 1 {
+		t.Errorf("forgotten = %v, want the request of m1", got)
+	}
+}

@@ -199,14 +199,16 @@ func (l *mediaLoader) askPhone(chat, id string) bool {
 		l.results <- mediaResult{chat: chat, id: id, waited: wait}
 	}()
 	go func() {
+		// The wait carries the error, so done never takes it for a finished download and starts it again.
 		if err := l.port.RequestMediaRetry(chat, m.Sender, id, m.FromMe, ref.Key); err != nil {
-			l.results <- mediaResult{chat: chat, id: id, err: err}
+			l.results <- mediaResult{chat: chat, id: id, waited: wait, err: err}
 		}
 	}()
 	return true
 }
 
-// waitEnded fails Media whose wait for the phone ran out. A wait that ended earlier, or that got its answer, changes nothing.
+// waitEnded fails Media whose wait for the phone ran out, or whose request to the phone failed (r.err).
+// A wait that ended earlier, or that got its answer, changes nothing.
 func (l *mediaLoader) waitEnded(r mediaResult) bool {
 	key := messageKey(r.chat, r.id)
 	if l.awaiting[key] != r.waited || r.waited.answered {
@@ -214,7 +216,11 @@ func (l *mediaLoader) waitEnded(r mediaResult) bool {
 	}
 	delete(l.awaiting, key)
 	l.port.ForgetMediaRetry(r.chat, r.id)
-	fmt.Fprintln(l.logOut, "media retry timed out")
+	if r.err != nil {
+		fmt.Fprintln(l.logOut, "media retry request failed") // the error may name the Chat, so it stays out of the log
+	} else {
+		fmt.Fprintln(l.logOut, "media retry timed out")
+	}
 	return l.end(r.chat, r.id, chatstore.MediaFailed)
 }
 

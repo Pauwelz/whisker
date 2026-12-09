@@ -7,6 +7,10 @@ and whisker uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+### Fixed
+
+- Media whose retry request to the phone cannot be sent now fails once. Before, the Daemon could download the expired Media again and again.
+
 ## [1.5.2] - 2026-12-09
 
 ### Fixed
