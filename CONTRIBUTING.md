@@ -46,7 +46,9 @@ bin/whisker-daemon             # type JSON lines; press Ctrl+D to stop
 The Plugin puts that line in the journal. Read it with `journalctl --user | grep 'unsupported message'`.
 The line holds the Message id and field names only, never text. Releases do not contain this code.
 
-The Plugin runs `bin/whisker-daemon`. Edited Plugin QML loads only after a shell restart, because the Service is `keepLoaded`.
+The Plugin runs `bin/whisker-daemon` only if it matches `SHA256SUMS`. Otherwise it downloads the release binary over your local build.
+To run a local build, set `WHISKER_DEV_DAEMON=1` in the environment of the Omarchy shell, then restart the shell.
+Edited Plugin QML loads only after a shell restart, because the Service is `keepLoaded`.
 
 ## Tests
 

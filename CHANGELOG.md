@@ -7,6 +7,10 @@ and whisker uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+### Security
+
+- The Plugin now checks `bin/whisker-daemon` against `SHA256SUMS` before it runs it. A binary that does not match is replaced by the release download. Set `WHISKER_DEV_DAEMON=1` to run a local build.
+
 ## [1.5.0] - 2026-12-01
 
 ### Added

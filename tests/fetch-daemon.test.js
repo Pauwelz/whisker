@@ -14,7 +14,7 @@ const sha = (text) => crypto.createHash("sha256").update(text).digest("hex");
 function run({ manifest = '{\n  "version": "1.2.3"\n}', sums, served = BODY } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "whisker-fetch-"));
   fs.mkdirSync(path.join(dir, "scripts"));
-  for (const script of ["fetch-daemon.sh", "manifest-version.sh"])
+  for (const script of ["fetch-daemon.sh", "manifest-version.sh", "daemon-sum.sh"])
     fs.copyFileSync(path.join(__dirname, "..", "scripts", script), path.join(dir, "scripts", script));
   fs.writeFileSync(path.join(dir, "manifest.json"), manifest);
   if (sums !== undefined) fs.writeFileSync(path.join(dir, "SHA256SUMS"), sums);
@@ -68,7 +68,7 @@ test("WHISKER_RELEASE_URL does not allow plain http", async () => {
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "whisker-fetch-"));
   fs.mkdirSync(path.join(dir, "scripts"));
-  for (const script of ["fetch-daemon.sh", "manifest-version.sh"])
+  for (const script of ["fetch-daemon.sh", "manifest-version.sh", "daemon-sum.sh"])
     fs.copyFileSync(path.join(__dirname, "..", "scripts", script), path.join(dir, "scripts", script));
   fs.writeFileSync(path.join(dir, "manifest.json"), '{\n  "version": "1.2.3"\n}');
   fs.writeFileSync(path.join(dir, "SHA256SUMS"), goodSums);

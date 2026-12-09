@@ -19,7 +19,7 @@ It never leaves a partial binary in `bin/`.
 | 22 | The download failed. |
 | 23 | The checksum did not match. |
 
-The Plugin runs the script when the binary is missing or has the wrong version.
+The Plugin runs the script when the binary is missing, does not match `SHA256SUMS`, or has the wrong version.
 Exit codes other than 0 show "Daemon download failed" with Retry.
 The Plugin runs the script again at the next shell start.
 

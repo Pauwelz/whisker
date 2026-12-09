@@ -156,12 +156,14 @@ The Profile lock is in `$XDG_RUNTIME_DIR/whisker/` (see section 3).
 - The Plugin downloads `whisker-daemon` from the GitHub release with `scripts/fetch-daemon.sh`. The script downloads to a temp file, verifies it and moves it into place.
 - The script verifies the binary against a `SHA256SUMS` file committed in the repo. The clone is the trust root.
 - The repo holds no binary and has no source-build fallback.
-- `bin/` is git-ignored and holds the binary. A fast-forward update keeps it. `omarchy plugin remove` deletes it. A local dev build writes the same path with the same version, so development needs no download.
+- `bin/` is git-ignored and holds the binary. A fast-forward update keeps it. `omarchy plugin remove` deletes it.
+- Before the Plugin runs `bin/whisker-daemon`, `scripts/probe-daemon.sh` checks it against `SHA256SUMS`. A binary that does not match never runs. The Plugin downloads the release binary instead.
+- A local dev build does not match `SHA256SUMS`. Set `WHISKER_DEV_DAEMON=1` in the shell environment to skip the check.
 - The only target is `linux/amd64`. `SHA256SUMS` has one line per architecture, so `arm64` can be added later.
 
 ### Version
 
-The Plugin and the Daemon share one version. `manifest.json` is the single source. The build embeds it in the Daemon. Before it starts the Daemon, the Plugin runs `whisker-daemon --version`. On a mismatch, it downloads the matching binary. It stops and replaces a running Daemon that has the wrong version. The Plugin never runs a binary with the wrong version.
+The Plugin and the Daemon share one version. `manifest.json` is the single source. The build embeds it in the Daemon. Before it starts the Daemon, the Plugin checks the hash and then runs `whisker-daemon --version`. On a mismatch, it downloads the matching binary. It stops and replaces a running Daemon that has the wrong version. The Plugin never runs a binary with the wrong version.
 
 ### Failure
 

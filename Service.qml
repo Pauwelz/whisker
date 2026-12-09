@@ -523,10 +523,10 @@ Item {
     }
   }
 
-  // Run through sh so that a missing binary still ends the stream, with empty output.
+  // Prints the version only for a binary that matches SHA256SUMS. Empty output (missing or unverified binary) means download.
   Process {
     id: versionProbe
-    command: ["sh", "-c", "exec \"$0\" --version 2>/dev/null", root.daemonPath]
+    command: ["sh", root.pluginDir + "scripts/probe-daemon.sh"]
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: root.startDaemon(text)
