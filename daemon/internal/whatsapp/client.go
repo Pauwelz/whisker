@@ -221,14 +221,14 @@ func qrFailureReason(item whatsmeow.QRChannelItem) string {
 	return ReasonUnexpected
 }
 
-func (c *Client) PairCode(phone string) (string, error) {
+func (c *Client) PairCode(phone string, push bool) (string, error) {
 	digits, err := cleanPhone(phone)
 	if err != nil {
 		return "", err
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), pairTimeout)
 	defer cancel()
-	return c.cli.PairPhone(ctx, digits, true, whatsmeow.PairClientChrome, "Chrome (Linux)")
+	return c.cli.PairPhone(ctx, digits, push, whatsmeow.PairClientChrome, "Chrome (Linux)")
 }
 
 func (c *Client) PhoneOf(lid string) string {

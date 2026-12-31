@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -610,6 +611,8 @@ func (r *runner) playWhatsApp(line fixtureLine) {
 			f.Emit(whatsapp.Disconnected{Reason: e.Reason})
 		case "qr":
 			f.Emit(whatsapp.QRCode{Code: e.Code})
+		case "pairCodeRefresh":
+			emitJSON[whatsapp.PairCodeRefresh](r.t, f, line.Event)
 		case "pairSuccess":
 			f.Emit(whatsapp.PairSuccess{})
 		case "linkFailed":
@@ -664,6 +667,33 @@ func TestConnectFailureRetries(t *testing.T) {
 }
 
 // A send that finds no connection stays pending, even when a reconnect comes before the send reports back.
+// A refresh asks for the number of the last link.pairCode without a push. After link.retry the Daemon holds no number.
+func TestPairCodeRefreshUsesThePhoneWithoutPush(t *testing.T) {
+	r := newRunner(t)
+	r.start()
+	r.nextFrame() // ready
+	f := r.currentPort()
+	f.SetPairCode("ABCD-1234", nil)
+	r.send(`{"jsonrpc":"2.0","id":1,"method":"link.pairCode","params":{"phone":"31612345678"}}`)
+	r.nextFrame()
+	f.Emit(whatsapp.PairCodeRefresh{})
+	if got := r.nextFrame(); !strings.Contains(got, `"linkPairCode"`) {
+		t.Errorf("frame = %s, want linkPairCode", got)
+	}
+	r.send(`{"jsonrpc":"2.0","id":2,"method":"link.retry"}`)
+	r.nextFrame()
+	f.Emit(whatsapp.PairCodeRefresh{})
+	if got := r.nextFrame(); !strings.Contains(got, `"linkPairCodeExpired"`) {
+		t.Errorf("frame = %s, want linkPairCodeExpired", got)
+	}
+	if got, want := f.PairCalls(), []string{"31612345678:true", "31612345678:false"}; !slices.Equal(got, want) {
+		t.Errorf("PairCode calls = %v, want %v", got, want)
+	}
+	if _, _, log := r.finish(); strings.Contains(log, "31612345678") {
+		t.Errorf("the log holds the phone number: %s", log)
+	}
+}
+
 func TestSendOfflineErrorKeepsTheMessagePending(t *testing.T) {
 	r := newRunner(t)
 	r.port.SetLinked(true)

@@ -11,6 +11,12 @@ and whisker uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html
 
 - A spoiler Message now shows as "Spoiler. Open it on your phone.", so whisker does not reveal the hidden content.
 
+### Fixed
+
+- When the phone asks for a new Pair Code while you link, whisker now shows the new code or tells you to ask for one. Before, it kept the old code.
+- The text above the Pair Code no longer changes to the QR code text when the QR code refreshes.
+- A Pair Code that no longer works leaves the screen when linking stops or when WhatsApp gives no new code.
+
 ### Security
 
 - The Daemon now builds with Go 1.27.5 and newer dependencies. This fixes known vulnerabilities in the Go standard library and in `golang.org/x/net`.

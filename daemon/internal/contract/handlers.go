@@ -235,12 +235,13 @@ func (s *session) keyringRetry(req *request) outcome {
 }
 
 func (s *session) linkRetry(req *request) outcome {
+	s.pairPhone = ""
 	return outcome{emptyReply(req), func() int { return exitIf(s.connect()) }}
 }
 
 func (s *session) linkPairCode(req *request) outcome {
 	// shortcut: PairCode blocks the Daemon loop (up to 30 s), upgrade when another request must run meanwhile.
-	code, err := s.port.PairCode(req.Params.Phone)
+	code, err := s.port.PairCode(req.Params.Phone, true)
 	switch {
 	case errors.Is(err, whatsapp.ErrInvalidPhone):
 		return outcome{reply: errorReply(req.ID, errInvalidPhone, msgInvalidPhone)}
@@ -248,7 +249,24 @@ func (s *session) linkPairCode(req *request) outcome {
 		fmt.Fprintln(s.logOut, "pair code failed") // the error text could hold the phone number
 		return outcome{reply: errorReply(req.ID, errPairCode, msgPairCode)}
 	}
+	s.pairPhone = req.Params.Phone
 	return outcome{reply: resultReply(req.ID, map[string]any{"code": code})}
+}
+
+// refreshPairCode answers a refresh request of the phone. It runs on the Daemon loop, so it cannot race with link.pairCode.
+// Without a new code the Plugin tells the user to ask for one.
+func (s *session) refreshPairCode(ev whatsapp.PairCodeRefresh) bool {
+	if s.port.Linked() {
+		return true
+	}
+	if !ev.Manual && s.pairPhone != "" {
+		code, err := s.port.PairCode(s.pairPhone, false)
+		if err == nil {
+			return s.send(notification("linkPairCode", map[string]any{"code": code}))
+		}
+		fmt.Fprintln(s.logOut, "pair code refresh failed") // the error text could hold the phone number
+	}
+	return s.send(notification("linkPairCodeExpired", nil))
 }
 
 // pageParams applies the paging rules of chats.list and chat.messages: no negative offset, a default and a maximum limit.

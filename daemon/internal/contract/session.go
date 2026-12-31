@@ -73,6 +73,7 @@ type session struct {
 	retryConnect <-chan time.Time // fires when a failed connect of a linked Profile is due again
 	muteTick     <-chan time.Time // fires when the next Mute ends, so the bar count moves
 	muteAt       int64            // the Mute end that muteTick waits for
+	pairPhone    string           // the number of the last successful link.pairCode, for a refresh. Never log or store it
 	// orphans are live paired children stored as their own line, by Chat and parent ID. The parent takes their Media when it comes.
 	orphans   map[string]orphan
 	orphanSeq uint64 // orders the orphans by arrival, for eviction
@@ -148,12 +149,18 @@ func (s *session) connect() bool {
 	if err := s.port.Connect(); err != nil {
 		fmt.Fprintf(s.logOut, "connect failed reason=%s\n", whatsapp.ConnectReason(err))
 		if !s.port.Linked() {
-			return s.send(notification("linkFailed", map[string]any{"reason": whatsapp.ReasonConnectFailed}))
+			return s.linkFailed(whatsapp.ReasonConnectFailed)
 		}
 		s.retryConnect = Clock.After(ConnectRetryDelay)
 		return s.send(notification("disconnected", nil))
 	}
 	return true
+}
+
+// linkFailed tells the Plugin that linking stopped. The Pair Code is void, so its phone number goes too.
+func (s *session) linkFailed(reason string) bool {
+	s.pairPhone = ""
+	return s.send(notification("linkFailed", map[string]any{"reason": reason}))
 }
 
 // wipeMedia deletes the plain copies of Media, also when the Profile never opened (the store needs no key).
@@ -214,14 +221,17 @@ func (s *session) onEvent(ev whatsapp.Event) int {
 		uri, err := qrDataURI(ev.Code)
 		if err != nil {
 			fmt.Fprintln(s.logOut, "qr encode failed")
-			ok = s.send(notification("linkFailed", map[string]any{"reason": whatsapp.ReasonUnexpected}))
+			ok = s.linkFailed(whatsapp.ReasonUnexpected)
 		} else {
 			ok = s.send(notification("linkQr", map[string]any{"qr": uri}))
 		}
+	case whatsapp.PairCodeRefresh:
+		ok = s.refreshPairCode(ev)
 	case whatsapp.PairSuccess:
+		s.pairPhone = ""
 		ok = s.send(notification("linked", nil))
 	case whatsapp.LinkFailed:
-		ok = s.send(notification("linkFailed", map[string]any{"reason": ev.Reason}))
+		ok = s.linkFailed(ev.Reason)
 	case whatsapp.LoggedOut:
 		return s.unlink("")
 	case whatsapp.Connected:

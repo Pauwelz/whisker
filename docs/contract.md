@@ -64,6 +64,8 @@ After `ready`, a Profile that is not linked starts linking. A linked Profile con
 | Notification | Params | Meaning |
 |---|---|---|
 | `linkQr` | `qr` | A QR code as a `data:image/png;base64,...` URI. A new `linkQr` replaces the old one while the user waits. |
+| `linkPairCode` | `code` | The phone asked for a new Pair Code. The Plugin replaces the old code with this one. |
+| `linkPairCodeExpired` | none | The Pair Code is void: the phone wants the user to ask for a new one, or the Daemon could not refresh it. The Plugin removes the code and tells the user to ask again (`link.pairCode`). |
 | `linked` | none | The Profile is a Companion Device: sent after the phone authorizes it, and at start-up for a linked Profile. The Plugin leaves the linking screen. |
 | `linkFailed` | `reason` | Linking stopped. The Plugin shows the reason with Retry (`link.retry`). |
 | `unlinked` | `by` (optional) | The phone removed the Companion Device, or the user chose Log out (`by` is `"user"`; see `profile.logout`). The Daemon has deleted the Profile and its store key. `ready` follows, then linking starts as on a fresh Profile. |
@@ -79,7 +81,7 @@ Reasons of `linkFailed`. The Go source of truth is `daemon/internal/whatsapp/wha
 | `connect-failed` | The Daemon could not connect to WhatsApp. |
 | `unexpected` | Any other linking failure. |
 
-Fixtures: `contract/fixtures/link-qr.jsonl`, `link-failed.jsonl`, `link-unlinked.jsonl`, `logout.jsonl`.
+Fixtures: `contract/fixtures/link-qr.jsonl`, `link-failed.jsonl`, `link-unlinked.jsonl`, `logout.jsonl`, `link-pair-code-refresh.jsonl`, `link-pair-code-refresh-manual.jsonl`, `link-pair-code-refresh-failed.jsonl`.
 
 ### `chatsChanged`
 
@@ -622,7 +624,7 @@ Fixtures: `media-auto.jsonl`, `media-open.jsonl`, `media-click.jsonl`, `media-re
 
 ### `link.pairCode`
 
-Params: `phone` (digits, international, no `+`). Valid only while the Profile is not linked. The result is `{"code": "ABCD-1234"}`: the Pair Code as text. The user types it on the phone. Success then follows as `linked`. Errors: -32001 and -32002 (see Errors). Fixtures: `link-pair-code.jsonl`, `link-pair-code-invalid.jsonl`.
+Params: `phone` (digits, international, no `+`). Valid only while the Profile is not linked. The result is `{"code": "ABCD-1234"}`: the Pair Code as text. The user types it on the phone. Success then follows as `linked`. The phone can ask for a new code: see `linkPairCode` and `linkPairCodeExpired`. The Daemon keeps `phone` in memory for that, until linking ends or restarts. Errors: -32001 and -32002 (see Errors). Fixtures: `link-pair-code.jsonl`, `link-pair-code-invalid.jsonl`.
 
 ### `link.retry`
 
@@ -704,8 +706,8 @@ Keys of a `whatsapp` line. Each line has exactly one:
 | Key | Meaning |
 |---|---|
 | `linked` | `true` or `false`: the Profile is linked at start-up. Put the line before the first `out`. |
-| `pairCode` | The code that the next `link.pairCode` returns. |
-| `pairError` | `invalid-phone`, or any text: the next `link.pairCode` fails. |
+| `pairCode` | The code that the next `link.pairCode` or refresh returns. |
+| `pairError` | `invalid-phone`, or any text: the next `link.pairCode` or refresh fails. |
 | `sendError` | `offline`, any other text, or empty: the fake port fails every send, edit, revoke, pin and mute with that error, or works again (empty). |
 | `lookups` | An object of digits to WhatsApp ID: the answers of `contacts.lookup`. A number that is not in it is not on WhatsApp. `sendError` makes the lookup fail. |
 | `pictures` | An object of Chat to `"id\|content"`: the Profile pictures that `chat.picture` finds. A Chat that is not in it has no picture. `sendError` makes the call fail. |
@@ -717,7 +719,7 @@ Keys of a `whatsapp` line. Each line has exactly one:
 | `download` | The plain Media that the next downloads write. |
 | `downloadError` | Any text, or empty: the fake port fails every download with that error, or works again (empty). |
 | `readError` | `offline`, or empty: the fake port fails every Read Receipt, or works again (empty). |
-| `event` | The fake port plays this event now (also `presence` and `chatPresence`, with the JSON keys of their type). `kind` is `pictureChanged` (with `jid`), `qr` (with `code`), `pairSuccess`, `linkFailed` (with `reason`), `loggedOut`, `connected` or `disconnected`. |
+| `event` | The fake port plays this event now (also `presence` and `chatPresence`, with the JSON keys of their type). `kind` is `pictureChanged` (with `jid`), `qr` (with `code`), `pairCodeRefresh` (with `manual`), `pairSuccess`, `linkFailed` (with `reason`), `loggedOut`, `connected` or `disconnected`. |
 
 The `event` kinds `historySync`, `pushName`, `contactName`, `pin`, `archive`, `unarchiveChats`, `mute` and `readMarker` carry the JSON keys of their type in `daemon/internal/whatsapp/whatsapp.go`. Keys that a fixture leaves out take their zero value. `mutedUntil` and `until` are Unix seconds: 0 is not muted and -1 is muted for ever.
 

@@ -167,6 +167,30 @@ test("a QR refresh replaces the code and keeps the Pair Code", () => {
   assert.equal(state.pairCode, "ABCD-1234");
 });
 
+test("the pair mode text survives the next linkQr, and a failure text does not", () => {
+  const code = { id: 1, result: { code: "ABCD-1234" } };
+  const qr = { method: "linkQr", params: { qr: "data:b" } };
+  const fold = (...frames) => frames.reduce(Daemon.applyFrame, Daemon.initialState());
+  for (const frame of [code, { method: "linkPairCode", params: { code: "EFGH-5678" } }, { method: "linkPairCodeExpired", params: {} }, { id: 2, error: { code: -32002 } }]) {
+    const before = fold(code, frame);
+    const after = Daemon.applyFrame(before, qr);
+    assert.ok(before.pairMessage);
+    assert.equal(Daemon.linkMessage(after, true), before.pairMessage);
+    assert.equal(after.pairCode, before.pairCode);
+    assert.equal(Daemon.linkMessage(after, false), Daemon.LINK_QR_MESSAGE);
+  }
+  const failed = { method: "linkFailed", params: { reason: "timeout" } };
+  assert.equal(Daemon.linkMessage(fold(code, failed), true), Daemon.LINK_FAILURES.timeout);
+  assert.equal(Daemon.linkMessage(fold(code, failed, { id: 3, result: {} }, qr), true), Daemon.LINK_PAIR_PROMPT);
+});
+
+test("a void Pair Code leaves the screen, and a bad phone number keeps it", () => {
+  const shown = Daemon.applyFrame(Daemon.initialState(), { id: 1, result: { code: "ABCD-1234" } });
+  assert.equal(Daemon.applyFrame(shown, { method: "linkFailed", params: { reason: "timeout" } }).pairCode, "");
+  assert.equal(Daemon.applyFrame(shown, { id: 2, error: { code: -32002 } }).pairCode, "");
+  assert.equal(Daemon.applyFrame(shown, { id: 2, error: { code: -32001 } }).pairCode, "ABCD-1234");
+});
+
 test("every link failure reason has its own message and a Retry", () => {
   for (const reason of Object.keys(Daemon.LINK_FAILURES)) {
     const state = Daemon.applyFrame(Daemon.initialState(), { method: "linkFailed", params: { reason } });

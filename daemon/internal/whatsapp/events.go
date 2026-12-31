@@ -101,6 +101,8 @@ func (c *Client) handle(evt any) {
 		c.events <- r
 	case *events.PairSuccess:
 		c.events <- PairSuccess{}
+	case *events.PairCodeRefresh:
+		c.events <- PairCodeRefresh{Manual: evt.ForceManualRefresh}
 	case *events.PairError:
 		c.events <- LinkFailed{Reason: ReasonPairError}
 	case *events.ClientOutdated:

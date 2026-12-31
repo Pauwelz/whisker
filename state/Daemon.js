@@ -41,6 +41,10 @@ var PAIR_CODE_ERRORS = {
   "-32002": "WhatsApp gave no Pair Code. Try again."
 }
 
+// WhatsApp gave no Pair Code, so the code on screen is void. A bad phone number (-32001) leaves it valid.
+var PAIR_CODE_FAILED = -32002
+var PAIR_CODE_EXPIRED = "This Pair Code no longer works. Press Enter after your phone number to get a new one."
+
 // The notice for each error code that a request can get, from docs/contract.md. The view shows a notice for it.
 // The Plugin depends on the code, never on the message text of the Daemon.
 var ERROR_NOTICES = {
@@ -154,6 +158,10 @@ var NOTIFICATIONS = {
       return linking(state, { qr: params.qr, reason: "", message: LINK_QR_MESSAGE, canRetry: false })
     }
   },
+  linkPairCode: { fold: function (state, params) { return pairCodeShown(state, params.code) } },
+  linkPairCodeExpired: {
+    fold: function (state) { return pairText(state, PAIR_CODE_EXPIRED, { pairCode: "" }) }
+  },
   linked: {
     fold: function (state) { return { screen: SCREEN.LINKED, reason: "", message: "whisker is linked.", canRetry: false, connection: "connecting" } },
     refreshesChats: true
@@ -167,7 +175,7 @@ var NOTIFICATIONS = {
   },
   linkFailed: {
     fold: function (state, params) {
-      return linking(state, { qr: "", reason: params.reason, message: LINK_FAILURES[params.reason] || LINK_FAILURES.unexpected, canRetry: true })
+      return linking(state, { qr: "", pairCode: "", pairMessage: "", reason: params.reason, message: LINK_FAILURES[params.reason] || LINK_FAILURES.unexpected, canRetry: true })
     }
   },
   chatsChanged: { refreshesChats: true },
@@ -210,9 +218,9 @@ function foldFrame(state, frame) {
   if (frame && frame.result && frame.result.chats)
     return ChatList.chatListPage(state, frame.result)
   if (frame && frame.result && frame.result.code)
-    return linking(state, { pairCode: frame.result.code, message: "Enter this code in WhatsApp: Linked devices, Link a device, Link with phone number instead." })
+    return pairCodeShown(state, frame.result.code)
   if (frame && frame.error && PAIR_CODE_ERRORS[frame.error.code])
-    return linking(state, { message: PAIR_CODE_ERRORS[frame.error.code] })
+    return pairText(state, PAIR_CODE_ERRORS[frame.error.code], frame.error.code === PAIR_CODE_FAILED ? { pairCode: "" } : {})
   if (frame && frame.error && ERROR_NOTICES[frame.error.code])
     return Timeline.stopWaitingForPhone(Common.withChanges(state, NewChat.markLookupOffline(state, frame.error.code, { notice: ERROR_NOTICES[frame.error.code] })), frame.error.code)
   return state
@@ -230,11 +238,20 @@ function refreshesChats(frame) {
   return !!effects && effects.refreshesChats === true
 }
 
-// The linking screen keeps the QR code and the Pair Code unless a frame changes them.
+// The linking screen keeps the QR code, the Pair Code and the pair mode text unless a frame changes them.
 function linking(state, changes) {
-  var next = { screen: SCREEN.LINKING, reason: "", message: "", qr: state.qr || "", pairCode: state.pairCode || "", canRetry: false }
+  var next = { screen: SCREEN.LINKING, reason: "", message: "", qr: state.qr || "", pairCode: state.pairCode || "", pairMessage: state.pairMessage || "", canRetry: false }
   for (var key in changes) next[key] = changes[key]
   return next
+}
+
+// A text for pair mode. pairMessage keeps it when the next linkQr replaces the message.
+function pairText(state, text, changes) {
+  return linking(state, Common.withChanges(changes, { message: text, pairMessage: text }))
+}
+
+function pairCodeShown(state, code) {
+  return pairText(state, "Enter this code in WhatsApp: Linked devices, Link a device, Link with phone number instead.", { pairCode: code })
 }
 
 function daemonExited(state, exitCode) {
@@ -447,7 +464,8 @@ var LINK_PAIR_PROMPT = "Type the phone number of your WhatsApp account, with the
 function linkMessage(state, pairMode) {
   if (state.screen !== SCREEN.LINKING) return state.message
   if (!pairMode) return state.qr ? LINK_QR_MESSAGE : state.message
-  if (state.pairCode || (state.message && state.message !== LINK_QR_MESSAGE)) return state.message
+  if (state.pairMessage) return state.pairMessage
+  if (state.message && state.message !== LINK_QR_MESSAGE) return state.message
   return LINK_PAIR_PROMPT
 }
 

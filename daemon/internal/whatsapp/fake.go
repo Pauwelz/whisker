@@ -20,6 +20,7 @@ type Fake struct {
 	linked         bool
 	pairCode       string
 	pairErr        error
+	pairCalls      []string
 	connectErr     error
 	connects       int
 	sendErr        error
@@ -200,6 +201,13 @@ func (f *Fake) SetPairCode(code string, err error) {
 	f.mu.Lock()
 	f.pairCode, f.pairErr = code, err
 	f.mu.Unlock()
+}
+
+// PairCalls lists the PairCode calls in order, as "phone:push".
+func (f *Fake) PairCalls() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]string{}, f.pairCalls...)
 }
 
 // SetConnectError makes Connect fail with err. Pass nil to stop failing.
@@ -675,9 +683,10 @@ func (f *Fake) Connect() error {
 	return f.connectErr
 }
 
-func (f *Fake) PairCode(string) (string, error) {
+func (f *Fake) PairCode(phone string, push bool) (string, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.pairCalls = append(f.pairCalls, fmt.Sprintf("%s:%t", phone, push))
 	return f.pairCode, f.pairErr
 }
 

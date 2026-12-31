@@ -20,8 +20,9 @@ type Port interface {
 	// Calling it again restarts linking.
 	Connect() error
 	// PairCode asks for a Pair Code for the phone number (digits, international, no "+").
-	// Call it after Connect on an unlinked Profile. It returns ErrInvalidPhone for a bad number.
-	PairCode(phone string) (string, error)
+	// push also shows a notification on the phone. Call it after Connect on an unlinked Profile, never in an event handler.
+	// It returns ErrInvalidPhone for a bad number.
+	PairCode(phone string, push bool) (string, error)
 	// Lookup asks WhatsApp whether the phone number (international, any separators) is on WhatsApp.
 	// It returns the digits and the person's WhatsApp ID, or "" for a number that is not on WhatsApp.
 	// It returns ErrInvalidPhone for a bad number, and ErrOffline when there is no connection.
@@ -162,6 +163,11 @@ type QRCode struct{ Code string }
 
 // PairSuccess means the phone authorized this Companion Device.
 type PairSuccess struct{}
+
+// PairCodeRefresh means the phone asks for a new Pair Code. With Manual set, the user must ask for it.
+type PairCodeRefresh struct {
+	Manual bool `json:"manual"`
+}
 
 // LinkFailed means linking stopped. Reason is one of the Reason constants.
 type LinkFailed struct{ Reason string }
@@ -522,41 +528,42 @@ type OwnDevices struct {
 	Failed bool     `json:"failed,omitempty"`
 }
 
-func (OwnDevices) isEvent()     {}
-func (NewMessage) isEvent()     {}
-func (MediaRetried) isEvent()   {}
-func (Receipt) isEvent()        {}
-func (ChatTimer) isEvent()      {}
-func (GroupSubject) isEvent()   {}
-func (ChatAlias) isEvent()      {}
-func (Presence) isEvent()       {}
-func (ChatPresence) isEvent()   {}
-func (MessageEdited) isEvent()  {}
-func (MessageRevoked) isEvent() {}
-func (MediaReplaced) isEvent()  {}
-func (Reaction) isEvent()       {}
-func (Connected) isEvent()      {}
-func (OwnPushName) isEvent()    {}
-func (Disconnected) isEvent()   {}
-func (QRCode) isEvent()         {}
-func (PairSuccess) isEvent()    {}
-func (LinkFailed) isEvent()     {}
-func (LoggedOut) isEvent()      {}
-func (HistorySync) isEvent()    {}
-func (PushName) isEvent()       {}
-func (ContactName) isEvent()    {}
-func (ContactBook) isEvent()    {}
-func (Pin) isEvent()            {}
-func (Archive) isEvent()        {}
-func (UnarchiveChats) isEvent() {}
-func (Mute) isEvent()           {}
-func (ReadMarker) isEvent()     {}
-func (ReadElsewhere) isEvent()  {}
-func (AppStateBatch) isEvent()  {}
-func (PictureChanged) isEvent() {}
-func (DeletedForMe) isEvent()   {}
-func (ChatCleared) isEvent()    {}
-func (ChatDeleted) isEvent()    {}
+func (OwnDevices) isEvent()      {}
+func (NewMessage) isEvent()      {}
+func (MediaRetried) isEvent()    {}
+func (Receipt) isEvent()         {}
+func (ChatTimer) isEvent()       {}
+func (GroupSubject) isEvent()    {}
+func (ChatAlias) isEvent()       {}
+func (Presence) isEvent()        {}
+func (ChatPresence) isEvent()    {}
+func (MessageEdited) isEvent()   {}
+func (MessageRevoked) isEvent()  {}
+func (MediaReplaced) isEvent()   {}
+func (Reaction) isEvent()        {}
+func (Connected) isEvent()       {}
+func (OwnPushName) isEvent()     {}
+func (Disconnected) isEvent()    {}
+func (QRCode) isEvent()          {}
+func (PairSuccess) isEvent()     {}
+func (PairCodeRefresh) isEvent() {}
+func (LinkFailed) isEvent()      {}
+func (LoggedOut) isEvent()       {}
+func (HistorySync) isEvent()     {}
+func (PushName) isEvent()        {}
+func (ContactName) isEvent()     {}
+func (ContactBook) isEvent()     {}
+func (Pin) isEvent()             {}
+func (Archive) isEvent()         {}
+func (UnarchiveChats) isEvent()  {}
+func (Mute) isEvent()            {}
+func (ReadMarker) isEvent()      {}
+func (ReadElsewhere) isEvent()   {}
+func (AppStateBatch) isEvent()   {}
+func (PictureChanged) isEvent()  {}
+func (DeletedForMe) isEvent()    {}
+func (ChatCleared) isEvent()     {}
+func (ChatDeleted) isEvent()     {}
 
 // ReactionEmoji is the Reaction picker: the six default emoji of WhatsApp. The user can send only these. Incoming Reactions follow validReaction.
 var ReactionEmoji = []string{"👍", "❤️", "😂", "😮", "😢", "🙏"}
