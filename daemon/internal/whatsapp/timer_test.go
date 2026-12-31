@@ -37,7 +37,7 @@ func timedKinds() map[string]*waE2E.Message {
 func TestTimerOfEveryShownKind(t *testing.T) {
 	for name, m := range timedKinds() {
 		t.Run(name, func(t *testing.T) {
-			if _, ok := contentOf(m, false); !ok {
+			if _, ok := contentOf(m, false, false); !ok {
 				t.Fatal("contentOf does not show this kind")
 			}
 			if got := timerOf(m); got != 86400 {

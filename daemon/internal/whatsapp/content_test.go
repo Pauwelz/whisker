@@ -40,7 +40,7 @@ func TestContentOf(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, ok := contentOf(tt.msg, tt.viewOnce)
+			got, ok := contentOf(tt.msg, tt.viewOnce, false)
 			if ok != tt.ok || got.Text != tt.want {
 				t.Errorf("got %q, %v; want %q, %v", got.Text, ok, tt.want, tt.ok)
 			}
@@ -56,7 +56,7 @@ func TestMentions(t *testing.T) {
 		Text:        proto.String("@111 hi"),
 		ContextInfo: &waE2E.ContextInfo{MentionedJID: []string{"111@s.whatsapp.net"}},
 	}}
-	got, _ := contentOf(msg, false)
+	got, _ := contentOf(msg, false, false)
 	if len(got.Mentions) != 1 || got.Mentions[0] != "111@s.whatsapp.net" {
 		t.Fatalf("mentions: %v", got.Mentions)
 	}

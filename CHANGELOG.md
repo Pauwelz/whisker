@@ -7,6 +7,10 @@ and whisker uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+### Changed
+
+- A spoiler Message now shows as "Spoiler. Open it on your phone.", so whisker does not reveal the hidden content.
+
 ### Security
 
 - The Daemon now builds with Go 1.27.5 and newer dependencies. This fixes known vulnerabilities in the Go standard library and in `golang.org/x/net`.

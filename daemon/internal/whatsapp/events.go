@@ -69,7 +69,7 @@ func (c *Client) handle(evt any) {
 			return
 		}
 		m, parent := unwrapChild(evt.Message)
-		body, ok := contentOf(m, evt.IsViewOnce)
+		body, ok := contentOf(m, evt.IsViewOnce, evt.IsSpoiler)
 		if !ok || evt.IsEdit || chat.Server == types.BroadcastServer {
 			return
 		}
@@ -337,10 +337,10 @@ func (c *Client) handleSecretEdit(evt *events.Message) bool {
 	return true
 }
 
-// editOf is the MessageEdited that an event makes for the Message id, with m as its new content. It reports false for an edit without text or with a reserved target.
+// editOf is the MessageEdited that an event makes for the Message id, with m as its new content. It reports false for an edit without text, with a reserved target, or with spoiler text.
 func (c *Client) editOf(evt *events.Message, id string, m *waE2E.Message) (MessageEdited, bool) {
 	text := messageText(m)
-	if text == "" || ReservedID(id) {
+	if text == "" || ReservedID(id) || evt.IsSpoiler {
 		return MessageEdited{}, false
 	}
 	mentions := mentionsOf(m)
@@ -524,7 +524,7 @@ func (c *Client) historySync(data *waHistorySync.HistorySync) (HistorySync, []Ch
 				continue
 			}
 			shown, parent := unwrapChild(parsed.Message)
-			if body, ok := contentOf(shown, parsed.IsViewOnce); ok {
+			if body, ok := contentOf(shown, parsed.IsViewOnce, parsed.IsSpoiler); ok {
 				m := c.messageOf(parsed.Info, shown, body)
 				m.Reactions = historyReactions(hm.GetMessage().GetReactions(), c.phoneString)
 				if m.FromMe {

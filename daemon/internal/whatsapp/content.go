@@ -15,6 +15,7 @@ const (
 	openOnPhone     = "Open it on your phone."
 	unsupportedText = "Unsupported message. " + openOnPhone
 	viewOnceText    = "View-once media. " + openOnPhone
+	spoilerText     = "Spoiler. " + openOnPhone
 )
 
 // content is what the Plugin shows for one Message: text, Media and the JIDs that the text mentions.
@@ -26,9 +27,12 @@ type content struct {
 
 // contentOf maps a Message to its content. It reports false for a Message with nothing to show:
 // a Reaction, a poll vote, a protocol Message, an album header. Every other Message shows as something, never as a blank line.
-func contentOf(m *waE2E.Message, viewOnce bool) (content, bool) {
+func contentOf(m *waE2E.Message, viewOnce, spoiler bool) (content, bool) {
 	if viewOnce || m.GetImageMessage().GetViewOnce() || m.GetVideoMessage().GetViewOnce() || m.GetAudioMessage().GetViewOnce() {
 		return content{Text: viewOnceText}, true // the Media is not kept: only the phone opens it
+	}
+	if spoiler {
+		return content{Text: spoilerText}, true // whisker cannot hide content behind a click, so it keeps none of it
 	}
 	if text, media := messageText(m), mediaOf(m); text != "" || media != nil {
 		return content{Text: text, Media: media, Mentions: mentionsOf(m)}, true
