@@ -12,7 +12,7 @@ const retryMaxAge = 7 * 24 * time.Hour
 func (s *Store) AddRetry(chat, id, targetID, format string, data []byte) error {
 	_, err := s.db.Exec(`INSERT INTO retry_messages (chat_jid, id, target_id, format, data, timestamp) VALUES (?, ?, NULLIF(?, ''), ?, ?, ?)
 		ON CONFLICT (chat_jid, id) DO UPDATE SET target_id = excluded.target_id, format = excluded.format, data = excluded.data, timestamp = excluded.timestamp`,
-		chat, id, targetID, format, data, s.now().UnixMilli())
+		chat, id, targetID, format, blob(data), s.now().UnixMilli())
 	return err
 }
 

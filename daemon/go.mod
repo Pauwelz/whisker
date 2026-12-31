@@ -6,7 +6,7 @@ toolchain go1.27.5
 
 require (
 	github.com/godbus/dbus/v5 v5.2.4
-	github.com/ncruces/go-sqlite3 v0.35.6
+	github.com/ncruces/go-sqlite3 v0.39.1
 	github.com/zalando/go-keyring v0.2.9
 	go.mau.fi/libsignal v0.2.3
 	go.mau.fi/whatsmeow v0.0.0-20261222190848-64f7de68a738
@@ -25,7 +25,7 @@ require (
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/mattn/go-colorable v0.1.16 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
-	github.com/ncruces/go-sqlite3-wasm/v6 v6.3.35304 // indirect
+	github.com/ncruces/go-sqlite3-wasm/v6 v6.9.35500 // indirect
 	github.com/ncruces/julianday v1.0.0 // indirect
 	github.com/petermattis/goid v0.0.0-20261228125931-fce0e5ba4d8e // indirect
 	github.com/rs/zerolog v1.35.1 // indirect

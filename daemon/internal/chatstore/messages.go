@@ -198,7 +198,7 @@ func (s *Store) addPending(chat, id, text string, quote *whatsapp.Quote, m *what
 			return err
 		}
 		_, err = tx.Exec(`INSERT INTO media (chat_jid, id, kind, mime, name, size, media_key, state) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-			chat, id, m.Kind, m.Mime, m.Name, m.Size, m.Key, MediaReady)
+			chat, id, m.Kind, m.Mime, m.Name, m.Size, blob(m.Key), MediaReady)
 		return err
 	})
 	if err != nil {
@@ -262,8 +262,8 @@ func (s *Store) ReplaceMedia(ev whatsapp.MediaReplaced, state string) (bool, err
 	changed, err := s.change(`UPDATE media SET kind = ?, mime = ?, name = ?, size = ?, media_key = ?, direct_path = ?, file_sha256 = ?, file_enc_sha256 = ?, state = ?,
 		thumbnail = CASE WHEN length(?) = 0 THEN thumbnail ELSE ? END, duration = ?, gif = ?, played = 0, thumb_direct_path = ?, thumb_sha256 = ?, thumb_enc_sha256 = ?
 		WHERE chat_jid = ? AND id = ? AND EXISTS (SELECT 1 FROM messages WHERE chat_jid = ? AND id = ? AND revoked = 0 AND `+authorSQL+`)`,
-		m.Kind, m.Mime, m.Name, m.Size, m.Key, m.DirectPath, m.FileSHA256, m.FileEncSHA256, state,
-		thumb, thumb, m.Duration, m.Gif, m.ThumbDirectPath, m.ThumbSHA256, m.ThumbEncSHA256,
+		m.Kind, m.Mime, m.Name, m.Size, blob(m.Key), m.DirectPath, m.FileSHA256, m.FileEncSHA256, state,
+		blob(thumb), blob(thumb), m.Duration, m.Gif, m.ThumbDirectPath, m.ThumbSHA256, m.ThumbEncSHA256,
 		ev.Chat, ev.ID, ev.Chat, ev.ID, boolInt(ev.FromMe), ev.Sender)
 	if changed && s.RemoveMedia != nil {
 		s.RemoveMedia(ev.Chat, ev.ID)
@@ -649,7 +649,7 @@ func putMessage(tx *sql.Tx, chat string, m whatsapp.Message, mediaState string) 
 				thumb_sha256 = CASE WHEN media.thumb_direct_path = '' THEN excluded.thumb_sha256 ELSE media.thumb_sha256 END,
 				thumb_enc_sha256 = CASE WHEN media.thumb_direct_path = '' THEN excluded.thumb_enc_sha256 ELSE media.thumb_enc_sha256 END,
 				thumb_direct_path = CASE WHEN media.thumb_direct_path = '' THEN excluded.thumb_direct_path ELSE media.thumb_direct_path END`,
-			chat, m.ID, m.Media.Kind, m.Media.Mime, m.Media.Name, m.Media.Size, m.Media.Key, m.Media.DirectPath, m.Media.FileSHA256, m.Media.FileEncSHA256, mediaState, thumb, m.Media.Duration, m.Media.Gif,
+			chat, m.ID, m.Media.Kind, m.Media.Mime, m.Media.Name, m.Media.Size, blob(m.Media.Key), m.Media.DirectPath, m.Media.FileSHA256, m.Media.FileEncSHA256, mediaState, blob(thumb), m.Media.Duration, m.Media.Gif,
 			m.Media.ThumbDirectPath, m.Media.ThumbSHA256, m.Media.ThumbEncSHA256); err != nil {
 			return inserted, err
 		}
@@ -704,7 +704,7 @@ func (s *Store) SetThumbnail(chat, id string, data []byte) (bool, error) {
 	if len(data) > whatsapp.MaxThumbnailBytes {
 		return false, whatsapp.ErrThumbnailTooLarge
 	}
-	return s.change(`UPDATE media SET thumbnail = ? WHERE chat_jid = ? AND id = ? AND length(COALESCE(thumbnail, x'')) = 0`, data, chat, id)
+	return s.change(`UPDATE media SET thumbnail = ? WHERE chat_jid = ? AND id = ? AND length(COALESCE(thumbnail, x'')) = 0`, blob(data), chat, id)
 }
 
 // SetPlayed marks a voice note as played by the user. It reports whether the mark is new.

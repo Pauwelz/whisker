@@ -340,6 +340,14 @@ type execer interface {
 	Exec(query string, args ...any) (sql.Result, error)
 }
 
+// blob returns b for a NOT NULL column. The driver binds a nil slice as NULL, and an empty slice as an empty blob.
+func blob(b []byte) []byte {
+	if b == nil {
+		return []byte{}
+	}
+	return b
+}
+
 func (s *Store) inTx(fn func(*sql.Tx) error) error {
 	tx, err := s.db.Begin()
 	if err != nil {
