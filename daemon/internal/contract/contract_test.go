@@ -666,8 +666,7 @@ func TestConnectFailureRetries(t *testing.T) {
 	}
 }
 
-// A send that finds no connection stays pending, even when a reconnect comes before the send reports back.
-// A refresh asks for the number of the last link.pairCode without a push. After link.retry the Daemon holds no number.
+// A refresh asks for the number of the last link.pairCode without a push. After link.retry or linkFailed the Daemon holds no number.
 func TestPairCodeRefreshUsesThePhoneWithoutPush(t *testing.T) {
 	r := newRunner(t)
 	r.start()
@@ -680,13 +679,21 @@ func TestPairCodeRefreshUsesThePhoneWithoutPush(t *testing.T) {
 	if got := r.nextFrame(); !strings.Contains(got, `"linkPairCode"`) {
 		t.Errorf("frame = %s, want linkPairCode", got)
 	}
-	r.send(`{"jsonrpc":"2.0","id":2,"method":"link.retry"}`)
-	r.nextFrame()
-	f.Emit(whatsapp.PairCodeRefresh{})
-	if got := r.nextFrame(); !strings.Contains(got, `"linkPairCodeExpired"`) {
-		t.Errorf("frame = %s, want linkPairCodeExpired", got)
+	expired := func(after string) {
+		t.Helper()
+		r.nextFrame() // the answer or the linkFailed
+		f.Emit(whatsapp.PairCodeRefresh{})
+		if got := r.nextFrame(); !strings.Contains(got, `"linkPairCodeExpired"`) {
+			t.Errorf("after %s: frame = %s, want linkPairCodeExpired", after, got)
+		}
 	}
-	if got, want := f.PairCalls(), []string{"31612345678:true", "31612345678:false"}; !slices.Equal(got, want) {
+	r.send(`{"jsonrpc":"2.0","id":2,"method":"link.retry"}`)
+	expired("link.retry")
+	r.send(`{"jsonrpc":"2.0","id":3,"method":"link.pairCode","params":{"phone":"31612345678"}}`)
+	r.nextFrame()
+	f.Emit(whatsapp.LinkFailed{Reason: whatsapp.ReasonTimeout})
+	expired("linkFailed")
+	if got, want := f.PairCalls(), []string{"31612345678:true", "31612345678:false", "31612345678:true"}; !slices.Equal(got, want) {
 		t.Errorf("PairCode calls = %v, want %v", got, want)
 	}
 	if _, _, log := r.finish(); strings.Contains(log, "31612345678") {
@@ -694,6 +701,7 @@ func TestPairCodeRefreshUsesThePhoneWithoutPush(t *testing.T) {
 	}
 }
 
+// A send that finds no connection stays pending, even when a reconnect comes before the send reports back.
 func TestSendOfflineErrorKeepsTheMessagePending(t *testing.T) {
 	r := newRunner(t)
 	r.port.SetLinked(true)

@@ -35,14 +35,15 @@ var LINK_FAILURES = {
   "unexpected": "Linking failed. Select Retry."
 }
 
+// WhatsApp gave no Pair Code, so the code on screen is void. A bad phone number (-32001) leaves it valid.
+var PAIR_CODE_FAILED = -32002
+
 // Mirror of the error codes of link.pairCode in docs/contract.md.
 var PAIR_CODE_ERRORS = {
   "-32001": "Enter the phone number with its country code, digits only.",
-  "-32002": "WhatsApp gave no Pair Code. Try again."
+  [PAIR_CODE_FAILED]: "WhatsApp gave no Pair Code. Try again."
 }
 
-// WhatsApp gave no Pair Code, so the code on screen is void. A bad phone number (-32001) leaves it valid.
-var PAIR_CODE_FAILED = -32002
 var PAIR_CODE_EXPIRED = "This Pair Code no longer works. Press Enter after your phone number to get a new one."
 
 // The notice for each error code that a request can get, from docs/contract.md. The view shows a notice for it.
