@@ -7,6 +7,8 @@ and whisker uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-31
+
 ### Changed
 
 - A spoiler Message now shows as "Spoiler. Open it on your phone.", so whisker does not reveal the hidden content.
